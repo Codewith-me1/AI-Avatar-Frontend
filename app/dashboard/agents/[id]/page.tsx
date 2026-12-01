@@ -57,6 +57,7 @@ import { KnowledgeManager } from "@/components/knowledge/KnowledgeManager";
 import { useAgentStore } from "@/store";
 import { useToast } from "@/components/widget/Toast";
 import {
+  Checkbox,
   ChipInput,
   CreativitySlider,
   GhostButton,
@@ -109,6 +110,7 @@ interface SettingsForm {
   description: string;
   musetalk_avatar_id: string;
   language: string;
+  multilingual: boolean;
   voice_id: string;
   pronunciations: Pronunciation[];
   agent_role: string;
@@ -134,6 +136,7 @@ const toForm = (a: Agent): SettingsForm => ({
   description: a.description ?? "",
   musetalk_avatar_id: a.musetalk_avatar_id || "ava",
   language: a.language || "en",
+  multilingual: a.multilingual === true,
   voice_id: a.voice_id ?? "",
   pronunciations: (a.pronunciations as Pronunciation[]) ?? [],
   agent_role: a.agent_role ?? "",
@@ -230,6 +233,7 @@ export default function AgentSettingsPage({
         description: form.description.trim(),
         musetalk_avatar_id: form.musetalk_avatar_id,
         language: form.language,
+        multilingual: form.multilingual === true,
         voice_id: form.voice_id,
         pronunciations: form.pronunciations.filter((p) => p.word && p.say_as).length
           ? form.pronunciations.filter((p) => p.word && p.say_as)
@@ -870,6 +874,14 @@ function VoiceSection({
             <ChevronDown
               size={16}
               className="absolute right-3.5! top-1/2 -translate-y-1/2 pointer-events-none text-[var(--muted)]"
+            />
+          </div>
+          <div className="mt-3!">
+            <Checkbox
+              checked={form.multilingual}
+              onChange={(v) => set("multilingual", v)}
+              title="Multilingual"
+              desc="Reply in whatever language the visitor speaks."
             />
           </div>
         </div>

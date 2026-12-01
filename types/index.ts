@@ -10,6 +10,8 @@ export interface Agent {
   system_prompt: string;
   personality?: string;
   language: string;
+  /** Reply in whatever language the visitor speaks. Server default false, never null. */
+  multilingual: boolean;
 
   // Voice
   voice_id?: string;
@@ -72,6 +74,8 @@ export interface AgentInput {
   system_prompt?: string;
   personality?: string;
   language?: string;
+  /** NOT NULL column — always send a real boolean, never null. */
+  multilingual?: boolean;
   voice_id?: string;
   voice_speed?: number;
   pronunciations?: Pronunciation[] | null;

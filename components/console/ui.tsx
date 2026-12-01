@@ -71,6 +71,49 @@ export function Toggle({
   );
 }
 
+/** A labelled checkbox card. Always reports a real boolean — never null. */
+export function Checkbox({
+  checked,
+  onChange,
+  title,
+  desc,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  title: string;
+  desc?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={`flex items-start gap-3! bg-white border rounded-xl px-4! py-3.5! cursor-pointer transition-colors ${
+        checked
+          ? "border-[var(--violet)] bg-[var(--violet-050)]"
+          : "border-[var(--line)] hover:bg-[var(--sidebar-hover)]"
+      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5! w-4! h-4! shrink-0 accent-[var(--ink)] cursor-pointer"
+      />
+      <span className="min-w-0">
+        <span className="block text-[13.5px] font-semibold text-[var(--ink)]">
+          {title}
+        </span>
+        {desc && (
+          <span className="block text-[12px] text-[var(--muted)] mt-0.5!">
+            {desc}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+}
+
 export function Row({
   title,
   desc,

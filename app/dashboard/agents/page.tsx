@@ -51,6 +51,7 @@ import {
 import { useAgentStore } from "@/store";
 import { useToast } from "@/components/widget/Toast";
 import {
+  Checkbox,
   ChipInput,
   CreativitySlider,
   Label,
@@ -458,6 +459,7 @@ interface WizardForm {
   description: string;
   musetalk_avatar_id: string;
   language: string;
+  multilingual: boolean;
   voice_id: string;
   pronunciations: Pronunciation[];
   agent_role: string;
@@ -503,6 +505,7 @@ function CreateWizard({
     description: template?.tagline ?? "",
     musetalk_avatar_id: template?.musetalk_avatar_id ?? "ava",
     language: "en",
+    multilingual: false,
     voice_id: template?.voice_id ?? "",
     pronunciations: [],
     agent_role: template?.agent_role ?? "",
@@ -611,6 +614,7 @@ function CreateWizard({
         name: form.name.trim(),
         description: form.description.trim(),
         language: form.language,
+        multilingual: form.multilingual === true,
         voice_id: form.voice_id,
         system_prompt: form.system_prompt.trim(),
         personality: form.personality,
@@ -1010,6 +1014,13 @@ function VoiceTab({
             />
           </div>
         </div>
+
+        <Checkbox
+          checked={form.multilingual}
+          onChange={(v) => set("multilingual", v)}
+          title="Multilingual"
+          desc="Reply in whatever language the visitor speaks, instead of only the language above."
+        />
 
         <div>
           <Label>Voice</Label>
