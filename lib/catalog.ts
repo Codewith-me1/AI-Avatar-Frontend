@@ -54,6 +54,54 @@ export const LANGUAGES = [
   { value: "zh", label: "Chinese", flag: "🇨🇳" },
 ];
 
+/**
+ * The 28 codes the backend accepts in `supported_languages`. Unknown codes are
+ * silently dropped server-side, so this list is the source of truth for the UI.
+ * `autoDetect` languages switch on their own when heard; the rest share a script
+ * with another language (Devanagari, Arabic, CJK, Latin, Cyrillic…) and only
+ * switch when the visitor asks.
+ */
+export const MULTILINGUAL_LANGUAGES: {
+  value: string;
+  label: string;
+  autoDetect: boolean;
+}[] = [
+  { value: "en", label: "English", autoDetect: false },
+  { value: "hi", label: "Hindi", autoDetect: false },
+  { value: "es", label: "Spanish", autoDetect: false },
+  { value: "fr", label: "French", autoDetect: false },
+  { value: "de", label: "German", autoDetect: false },
+  { value: "pt", label: "Portuguese", autoDetect: false },
+  { value: "it", label: "Italian", autoDetect: false },
+  { value: "nl", label: "Dutch", autoDetect: false },
+  { value: "sv", label: "Swedish", autoDetect: false },
+  { value: "pl", label: "Polish", autoDetect: false },
+  { value: "ru", label: "Russian", autoDetect: false },
+  { value: "tr", label: "Turkish", autoDetect: false },
+  { value: "ar", label: "Arabic", autoDetect: false },
+  { value: "ur", label: "Urdu", autoDetect: false },
+  { value: "zh", label: "Chinese", autoDetect: false },
+  { value: "id", label: "Indonesian", autoDetect: false },
+  { value: "vi", label: "Vietnamese", autoDetect: false },
+  { value: "mr", label: "Marathi", autoDetect: false },
+  { value: "ja", label: "Japanese", autoDetect: true },
+  { value: "ko", label: "Korean", autoDetect: true },
+  { value: "th", label: "Thai", autoDetect: true },
+  { value: "bn", label: "Bengali", autoDetect: true },
+  { value: "gu", label: "Gujarati", autoDetect: true },
+  { value: "pa", label: "Punjabi", autoDetect: true },
+  { value: "ta", label: "Tamil", autoDetect: true },
+  { value: "te", label: "Telugu", autoDetect: true },
+  { value: "kn", label: "Kannada", autoDetect: true },
+  { value: "ml", label: "Malayalam", autoDetect: true },
+];
+
+/** Keep only accepted codes, de-duplicated, in catalogue order. */
+export function normalizeLanguages(codes: readonly string[] | null | undefined): string[] {
+  const set = new Set(codes ?? []);
+  return MULTILINGUAL_LANGUAGES.map((l) => l.value).filter((c) => set.has(c));
+}
+
 export const PERSONALITIES = [
   "Friendly and Professional",
   "Warm and Empathetic",

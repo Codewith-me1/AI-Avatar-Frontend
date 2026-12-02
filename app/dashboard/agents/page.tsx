@@ -49,6 +49,7 @@ import {
   type StagedMedia,
 } from "@/components/agent/MediaManager";
 import { useAgentStore } from "@/store";
+import { LanguageChecklist } from "@/components/agent/LanguageChecklist";
 import { useToast } from "@/components/widget/Toast";
 import {
   Checkbox,
@@ -59,7 +60,13 @@ import {
   SectionHead,
   Toggle,
 } from "@/components/console/ui";
-import { CARTESIA_VOICES, LANGUAGES, PERSONALITIES, MUSETALK_AVATARS } from "@/lib/catalog";
+import {
+  CARTESIA_VOICES,
+  LANGUAGES,
+  PERSONALITIES,
+  MUSETALK_AVATARS,
+  normalizeLanguages,
+} from "@/lib/catalog";
 import type {
   Agent,
   AvatarCatalogueItem,
@@ -460,6 +467,7 @@ interface WizardForm {
   musetalk_avatar_id: string;
   language: string;
   multilingual: boolean;
+  supported_languages: string[];
   voice_id: string;
   pronunciations: Pronunciation[];
   agent_role: string;
@@ -506,6 +514,7 @@ function CreateWizard({
     musetalk_avatar_id: template?.musetalk_avatar_id ?? "ava",
     language: "en",
     multilingual: false,
+    supported_languages: [],
     voice_id: template?.voice_id ?? "",
     pronunciations: [],
     agent_role: template?.agent_role ?? "",
@@ -615,6 +624,10 @@ function CreateWizard({
         description: form.description.trim(),
         language: form.language,
         multilingual: form.multilingual === true,
+        // The primary language is always allowed server-side — don't store it.
+        supported_languages: normalizeLanguages(form.supported_languages).filter(
+          (c) => c !== form.language,
+        ),
         voice_id: form.voice_id,
         system_prompt: form.system_prompt.trim(),
         personality: form.personality,
@@ -1019,8 +1032,15 @@ function VoiceTab({
           checked={form.multilingual}
           onChange={(v) => set("multilingual", v)}
           title="Multilingual"
-          desc="Reply in whatever language the visitor speaks, instead of only the language above."
+          desc="Let the agent switch to other languages during a conversation."
         />
+        {form.multilingual && (
+          <LanguageChecklist
+            primary={form.language}
+            value={form.supported_languages}
+            onChange={(v) => set("supported_languages", v)}
+          />
+        )}
 
         <div>
           <Label>Voice</Label>

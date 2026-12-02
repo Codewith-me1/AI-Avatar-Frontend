@@ -12,6 +12,8 @@ export interface Agent {
   language: string;
   /** Reply in whatever language the visitor speaks. Server default false, never null. */
   multilingual: boolean;
+  /** ISO-639-1 codes the agent may switch to. [] on read when unset. */
+  supported_languages: string[];
 
   // Voice
   voice_id?: string;
@@ -76,6 +78,7 @@ export interface AgentInput {
   language?: string;
   /** NOT NULL column — always send a real boolean, never null. */
   multilingual?: boolean;
+  supported_languages?: string[] | null;
   voice_id?: string;
   voice_speed?: number;
   pronunciations?: Pronunciation[] | null;

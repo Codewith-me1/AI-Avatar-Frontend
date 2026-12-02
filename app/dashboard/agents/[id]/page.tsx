@@ -73,7 +73,9 @@ import {
   LANGUAGES,
   MUSETALK_AVATARS,
   PERSONALITIES,
+  normalizeLanguages,
 } from "@/lib/catalog";
+import { LanguageChecklist } from "@/components/agent/LanguageChecklist";
 import type {
   Agent,
   AgentUpdateInput,
@@ -111,6 +113,7 @@ interface SettingsForm {
   musetalk_avatar_id: string;
   language: string;
   multilingual: boolean;
+  supported_languages: string[];
   voice_id: string;
   pronunciations: Pronunciation[];
   agent_role: string;
@@ -137,6 +140,10 @@ const toForm = (a: Agent): SettingsForm => ({
   musetalk_avatar_id: a.musetalk_avatar_id || "ava",
   language: a.language || "en",
   multilingual: a.multilingual === true,
+  // Sorted + filtered so the dirty check isn't fooled by server ordering.
+  supported_languages: normalizeLanguages(a.supported_languages).filter(
+    (c) => c !== (a.language || "en"),
+  ),
   voice_id: a.voice_id ?? "",
   pronunciations: (a.pronunciations as Pronunciation[]) ?? [],
   agent_role: a.agent_role ?? "",
@@ -234,6 +241,10 @@ export default function AgentSettingsPage({
         musetalk_avatar_id: form.musetalk_avatar_id,
         language: form.language,
         multilingual: form.multilingual === true,
+        // The primary language is always allowed server-side — don't store it.
+        supported_languages: normalizeLanguages(form.supported_languages).filter(
+          (c) => c !== form.language,
+        ),
         voice_id: form.voice_id,
         pronunciations: form.pronunciations.filter((p) => p.word && p.say_as).length
           ? form.pronunciations.filter((p) => p.word && p.say_as)
@@ -876,14 +887,6 @@ function VoiceSection({
               className="absolute right-3.5! top-1/2 -translate-y-1/2 pointer-events-none text-[var(--muted)]"
             />
           </div>
-          <div className="mt-3!">
-            <Checkbox
-              checked={form.multilingual}
-              onChange={(v) => set("multilingual", v)}
-              title="Multilingual"
-              desc="Reply in whatever language the visitor speaks."
-            />
-          </div>
         </div>
         <div>
           <Label>Voice</Label>
@@ -920,6 +923,20 @@ function VoiceSection({
           )}
         </div>
       </div>
+
+      <Checkbox
+        checked={form.multilingual}
+        onChange={(v) => set("multilingual", v)}
+        title="Multilingual"
+        desc="Let the agent switch to other languages during a conversation."
+      />
+      {form.multilingual && (
+        <LanguageChecklist
+          primary={form.language}
+          value={form.supported_languages}
+          onChange={(v) => set("supported_languages", v)}
+        />
+      )}
 
       <div>
         <div className="flex items-center justify-between gap-3! mb-2!">
