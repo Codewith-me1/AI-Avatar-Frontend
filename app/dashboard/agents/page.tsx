@@ -1254,8 +1254,8 @@ function BehaviorTab({ form, set }: TabProps) {
             >
               <option value="openai:gpt-4o">GPT-4o (recommended)</option>
               <option value="openai:gpt-4o-mini">GPT-4o mini</option>
-              <option value="anthropic:claude-3-5-sonnet">Claude 3.5 Sonnet</option>
-              <option value="anthropic:claude-3-5-haiku">Claude 3.5 Haiku</option>
+              <option value="anthropic:claude-sonnet-5-5">Claude Sonnet 5.5</option>
+              <option value="anthropic:claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
             </select>
             <ChevronDown
               size={16}
