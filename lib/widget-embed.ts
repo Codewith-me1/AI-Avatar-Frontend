@@ -39,6 +39,8 @@ export function mountWidget(
   config: VoiceAgentConfig,
   scriptId: string,
   onError?: () => void,
+  /** Script URL; defaults to the same-origin copy. */
+  src: string = WIDGET_SRC,
 ): () => void {
   if (typeof window === "undefined") return () => {};
   if (document.getElementById(scriptId)) return () => {};
@@ -47,7 +49,7 @@ export function mountWidget(
 
   const script = document.createElement("script");
   script.id = scriptId;
-  script.src = WIDGET_SRC;
+  script.src = src;
   script.async = true;
   if (onError) script.onerror = onError;
   // Appended to the body, so it ends up exactly where the hand-written snippet

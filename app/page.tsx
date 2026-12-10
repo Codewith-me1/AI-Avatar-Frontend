@@ -43,10 +43,8 @@ import { SiteWidget } from "@/components/widget/SiteWidget";
    dashboard. Self-contained (scoped CSS + lucide icons only).
 ════════════════════════════════════════════════════════════════ */
 
-/** The agent this site talks to. Override per environment if needed. */
-const SITE_AGENT_ID =
-  process.env.NEXT_PUBLIC_SITE_AGENT_ID ??
-  "bd3ef371-9b08-486e-b51a-91c813e76cea";
+/** The agent this site talks to. */
+const SITE_AGENT_ID = "dc174217-32c8-4902-9b37-ef43e8f2ce0e";
 
 const GlobalStyles = () => (
   <style>{`

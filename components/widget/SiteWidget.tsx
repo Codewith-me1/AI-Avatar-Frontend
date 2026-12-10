@@ -11,12 +11,21 @@
 import { useEffect } from "react";
 import { mountWidget } from "@/lib/widget-embed";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://avatarx.net";
+// Exactly the published embed snippet:
+//   window.VoiceAgentConfig = { agentId, apiUrl: "https://avatarx.net" };
+//   <script src="https://avatarx.net/components/widget/widget.js" async>
+const API_URL = "https://avatarx.net";
+const WIDGET_URL = `${API_URL}/components/widget/widget.js`;
 
 export function SiteWidget({ agentId }: { agentId: string }) {
   useEffect(() => {
     if (!agentId) return;
-    return mountWidget({ agentId, apiUrl: API_URL }, "va-site-widget");
+    return mountWidget(
+      { agentId, apiUrl: API_URL },
+      "va-site-widget",
+      undefined,
+      WIDGET_URL,
+    );
   }, [agentId]);
 
   return null;
