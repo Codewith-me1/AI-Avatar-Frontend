@@ -22,6 +22,7 @@ export const MUSETALK_AVATARS: AvatarItem[] = [
   { id: "sidhart", name: "Sidharth", description: "Friendly Indian male avatar", preview_url: "/avatars/sidharth.png", kind: "video" },
   { id: "sidhartmid", name: "Sidharth (Mid Quality)", description: "Friendly Indian male avatar", preview_url: "/avatars/sidharth.png", kind: "video" },
   { id: "theo", name: "Theo", description: "Corporate support rep from Oceania", preview_url: "/avatars/theo.png", kind: "video" },
+  { id: "attorneyX", name: "Attorney X", description: "Formal legal-counsel presenter", preview_url: "/avatars/attorneyX.jpeg", kind: "video" },
 ];
 
 export interface VoiceItem {
