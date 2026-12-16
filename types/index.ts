@@ -53,6 +53,7 @@ export interface Agent {
   enable_lead_capture: boolean;
   enable_appointments: boolean;
   enable_human_handoff: boolean;
+  enable_web_search: boolean;
 
   // Derived server-side from `creativity` — what the model actually runs at.
   effective_temperature: number;
@@ -99,6 +100,7 @@ export interface AgentInput {
   share_memory?: boolean;
   knowledge_mode?: KnowledgeMode;
   restrict_to_knowledge?: boolean;
+  enable_web_search?: boolean;
   is_public?: boolean;
   is_active?: boolean;
   widget_config?: WidgetConfig | null;

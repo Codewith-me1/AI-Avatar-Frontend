@@ -28,6 +28,7 @@ import {
   Contact,
   Copy,
   ExternalLink,
+  Globe,
   Info,
   Link2,
   Loader2,
@@ -236,7 +237,11 @@ export function CapabilitiesPanel({
 
   /** Flip one capability and persist it, sending the SERVER's config as-is. */
   const toggleCapability = async (
-    key: "enable_lead_capture" | "enable_appointments" | "enable_human_handoff",
+    key:
+      | "enable_lead_capture"
+      | "enable_appointments"
+      | "enable_human_handoff"
+      | "enable_web_search",
     next: boolean,
   ) => {
     if (!settings) return;
@@ -249,6 +254,7 @@ export function CapabilitiesPanel({
         enable_lead_capture: optimistic.enable_lead_capture,
         enable_appointments: optimistic.enable_appointments,
         enable_human_handoff: optimistic.enable_human_handoff,
+        enable_web_search: optimistic.enable_web_search,
         appointment_config: previous.appointment_config,
         meet_link: previous.meet_link ?? null,
       });
@@ -302,6 +308,7 @@ export function CapabilitiesPanel({
         enable_lead_capture: settings.enable_lead_capture,
         enable_appointments: settings.enable_appointments,
         enable_human_handoff: settings.enable_human_handoff,
+        enable_web_search: settings.enable_web_search,
         appointment_config: {
           ...draftConfig,
           business_hours: fromEditHours(draftHours),
@@ -462,6 +469,25 @@ export function CapabilitiesPanel({
         on={settings.enable_human_handoff}
         busy={togglingKey === "enable_human_handoff"}
         onToggle={(v) => toggleCapability("enable_human_handoff", v)}
+      />
+
+      {/* ── Live web / news search ───────────────────────────────────────── */}
+      <ToolCard
+        icon={<Globe size={17} />}
+        title="Live web & news"
+        fns={["search_web"]}
+        desc="Lets the agent look things up on the web mid-conversation — today's news, trending topics, recent events and prices — instead of answering from training data that has a cutoff."
+        on={settings.enable_web_search}
+        busy={togglingKey === "enable_web_search"}
+        onToggle={(v) => toggleCapability("enable_web_search", v)}
+        warning={
+          <>
+            Each lookup adds about two seconds of silence before the agent
+            replies, and is billed per search. If this agent is restricted to
+            its knowledge base, that restriction wins and the agent will not
+            search the web.
+          </>
+        }
       />
 
       {/* ── Google Calendar ──────────────────────────────────────────────── */}

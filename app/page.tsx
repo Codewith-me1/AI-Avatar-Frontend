@@ -44,7 +44,7 @@ import { SiteWidget } from "@/components/widget/SiteWidget";
 ════════════════════════════════════════════════════════════════ */
 
 /** The agent this site talks to. */
-const SITE_AGENT_ID = "dc174217-32c8-4902-9b37-ef43e8f2ce0e";
+const SITE_AGENT_ID = "6b4ba10d-499b-4b2a-9aa8-1743774d6349";
 
 const GlobalStyles = () => (
   <style>{`

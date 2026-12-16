@@ -18,7 +18,7 @@ const API_URL = "https://avatarx.net";
 const WIDGET_URL = `${API_URL}/components/widget/widget.js`;
 /** Looping clip shown in the closed widget before a call starts. */
 const IDLE_VIDEO_URL =
-  "https://res.cloudinary.com/dk3pmujel/video/upload/v1796995129/attorneyx_nl5zq0.mp4";
+  "https://res.cloudinary.com/dk3pmujel/video/upload/v1785242258/maya_1_llqpn1.mp4";
 
 export function SiteWidget({ agentId }: { agentId: string }) {
   useEffect(() => {

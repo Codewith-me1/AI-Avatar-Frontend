@@ -62,6 +62,7 @@ export interface CrmSettings {
   enable_lead_capture: boolean;
   enable_appointments: boolean;
   enable_human_handoff: boolean;
+  enable_web_search: boolean;
   appointment_config: AppointmentConfig;
   // Google Meet room reused for every booking; normalized/validated server-side.
   meet_link?: string | null;

@@ -50,6 +50,7 @@ import {
 } from "@/components/agent/MediaManager";
 import { useAgentStore } from "@/store";
 import { LanguageChecklist } from "@/components/agent/LanguageChecklist";
+import { WebSearchOption } from "@/components/agent/WebSearchOption";
 import { useToast } from "@/components/widget/Toast";
 import {
   Checkbox,
@@ -476,6 +477,7 @@ interface WizardForm {
   llm_model: string;
   llm_provider: string;
   knowledge_mode: KnowledgeMode;
+  enable_web_search: boolean;
   creativity: number;
   greeting: string;
   conversation_starters: string[];
@@ -523,6 +525,7 @@ function CreateWizard({
     llm_model: "gpt-4o",
     llm_provider: "openai",
     knowledge_mode: "hybrid",
+    enable_web_search: false,
     creativity: template?.creativity ?? 0.4,
     greeting: template?.greeting ?? "",
     conversation_starters: template?.conversation_starters ?? [],
@@ -637,6 +640,7 @@ function CreateWizard({
         musetalk_avatar_id: form.musetalk_avatar_id,
         creativity: form.creativity,
         knowledge_mode: form.knowledge_mode,
+        enable_web_search: form.enable_web_search === true,
         greeting: form.greeting.trim() || null,
         conversation_starters: form.conversation_starters.length
           ? form.conversation_starters
@@ -1328,6 +1332,12 @@ function KnowledgeTab({
             />
           </div>
         </div>
+
+        <WebSearchOption
+          checked={form.enable_web_search}
+          onChange={(v) => set("enable_web_search", v)}
+          strictKnowledge={form.knowledge_mode === "strict"}
+        />
 
         <CreativitySlider
           value={form.creativity}
