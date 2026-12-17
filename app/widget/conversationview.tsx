@@ -1274,7 +1274,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { RefreshCw } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { LiveAvatarRoom } from "@/components/avatar/Liveavatarroom";
-import { useLiveKitRoom } from "@/hooks/Uselivekitroom";
+import { useLiveKitRoom, type LiveKitGrant } from "@/hooks/Uselivekitroom";
 import { DEFAULT_AVATAR, AVATAR_OPTIONS } from "@/components/avatar/Avatars";
 import type { Agent } from "@/types";
 
@@ -1291,12 +1291,19 @@ interface ConversationViewProps {
   };
   roomName?: string;
   userIdentity?: string;
+  /**
+   * A room the caller was already admitted to (a hosted session link).
+   * When set, the hook skips /api/livekit/join — that endpoint would open
+   * a SECOND room, without this session's brief.
+   */
+  grant?: LiveKitGrant;
 }
 
 export function ConversationView({
   agent,
   roomName,
   userIdentity,
+  grant,
 }: ConversationViewProps) {
   const _lk: any = useLiveKitRoom();
   const {
@@ -1368,14 +1375,14 @@ export function ConversationView({
   useEffect(() => {
     if (!connectionAttempted.current) {
       connectionAttempted.current = true;
-      connect(agent.id, roomName, userIdentity).catch((err: any) =>
+      connect(agent.id, roomName, userIdentity, grant).catch((err: any) =>
         console.error("Automated session token acquisition failed:", err),
       );
     }
     return () => {
       disconnect();
     };
-  }, [agent.id, roomName, userIdentity, connect, disconnect]);
+  }, [agent.id, roomName, userIdentity, grant, connect, disconnect]);
 
   // ── Data channel: media cards + a deliberate end of session ────────
   // The worker publishes on two topics:
@@ -1726,7 +1733,10 @@ export function ConversationView({
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             className="pointer-events-auto px-5 py-2.5 rounded-full bg-cyan-500 hover:bg-cyan-600 font-medium text-xs shadow-xl tracking-wide flex items-center gap-2 transition-colors"
-            onClick={() => connect(agent.id, roomName, userIdentity)}
+            // The grant goes back in too: without it this falls through
+            // to /api/livekit/join, which for a hosted session has no
+            // agent to dispatch and would strand the guest.
+            onClick={() => connect(agent.id, roomName, userIdentity, grant)}
           >
             <RefreshCw size={14} />
             <span>Reconnect Session</span>

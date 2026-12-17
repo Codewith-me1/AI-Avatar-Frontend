@@ -359,7 +359,12 @@ export type LiveKitRoomState =
 export interface UseLiveKitRoomReturn {
   videoRef: React.RefObject<HTMLVideoElement>;
   state: LiveKitRoomState;
-  connect: (agentId: string, roomName?: string, userIdentity?: string) => Promise<void>;
+  connect: (
+    agentId: string,
+    roomName?: string,
+    userIdentity?: string,
+    grant?: LiveKitGrant,
+  ) => Promise<void>;
   disconnect: () => void;
   isMicEnabled: boolean;
   toggleMic: () => Promise<void>;
@@ -367,6 +372,20 @@ export interface UseLiveKitRoomReturn {
   roomName: string | null;
   hasVideo: boolean;           // NEW: Know if video arrived
   isAgentSpeaking: boolean;    // NEW: Know when to animate waveform
+}
+
+/**
+ * A room the caller has ALREADY been granted, so connect() skips
+ * /api/livekit/join entirely.
+ *
+ * A hosted session (an interview link) is admitted by its own endpoint —
+ * which consumes the link's single use and dispatches the agent with the
+ * brief — and joining again here would create a second, briefless room.
+ */
+export interface LiveKitGrant {
+  token: string;
+  room: string;
+  livekit_url?: string | null;
 }
 
 const API_URL   = process.env.NEXT_PUBLIC_API_URL   ?? "http://localhost:8000";
@@ -392,7 +411,7 @@ export function useLiveKitRoom(): UseLiveKitRoomReturn {
         }
       }, [state]);
 // Keep a reference to the video track so we can (re)attach when the element mounts
-    const connect = useCallback(async (agentId: string, roomNameOverride?: string, userIdentityOverride?: string) => {
+    const connect = useCallback(async (agentId: string, roomNameOverride?: string, userIdentityOverride?: string, grant?: LiveKitGrant) => {
     setState("connecting");
     setError(null);
     setHasVideo(false);
@@ -400,7 +419,12 @@ export function useLiveKitRoom(): UseLiveKitRoomReturn {
     const baseUrl = typeof window !== "undefined" ? localStorage.getItem("voice_agent_server_url") || API_URL : API_URL;
 
     try {
-      const res = await fetch(`${baseUrl}/api/livekit/join`, {
+      // Already admitted elsewhere — use that room and do NOT join again.
+      const granted = grant?.token
+        ? { token: grant.token, room: grant.room, livekit_url: grant.livekit_url }
+        : null;
+
+      const res = granted ? null : await fetch(`${baseUrl}/api/livekit/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -417,12 +441,13 @@ export function useLiveKitRoom(): UseLiveKitRoomReturn {
         }),
       });
 
-      if (!res.ok) {
+      if (res && !res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail ?? `Join failed (${res.status})`);
       }
 
-      const { token, room: assignedRoom, livekit_url } = await res.json();
+      const { token, room: assignedRoom, livekit_url } =
+        granted ?? (await res!.json());
       setRoomName(assignedRoom);
 
       const { Room, RoomEvent, Track, createLocalAudioTrack } = await import("livekit-client");

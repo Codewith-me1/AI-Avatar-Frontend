@@ -14,6 +14,7 @@ import {
   CircleUserRound,
   MessageSquare,
   Contact,
+  ClipboardList,
   UserCheck,
   LayoutGrid,
   Code2,
@@ -59,6 +60,7 @@ const NAV: { heading?: string; items: NavLink[] }[] = [
     items: [
       { href: "/dashboard/conversations", label: "Conversations", icon: <MessageSquare size={18} strokeWidth={1.9} /> },
       { href: "/dashboard/crm", label: "CRM", icon: <Contact size={18} strokeWidth={1.9} /> },
+      { href: "/dashboard/interviews", label: "Hosted sessions", icon: <ClipboardList size={18} strokeWidth={1.9} /> },
       { href: "/dashboard/users", label: "Users", icon: <UserCheck size={18} strokeWidth={1.9} /> },
     ],
   },
