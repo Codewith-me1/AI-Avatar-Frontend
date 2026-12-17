@@ -132,6 +132,8 @@ export default function InterviewPage({ params }: PageProps) {
           roomName={session.room}
           userIdentity={session.identity}
           grant={grant}
+          standalone
+          guestName={name}
         />
       </div>
     );

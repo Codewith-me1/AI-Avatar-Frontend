@@ -1271,7 +1271,17 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw } from "lucide-react";
+import {
+  MessageSquare,
+  Mic,
+  MicOff,
+  PhoneOff,
+  RefreshCw,
+  Send,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { LiveAvatarRoom } from "@/components/avatar/Liveavatarroom";
 import { useLiveKitRoom, type LiveKitGrant } from "@/hooks/Uselivekitroom";
@@ -1297,6 +1307,17 @@ interface ConversationViewProps {
    * a SECOND room, without this session's brief.
    */
   grant?: LiveKitGrant;
+  /**
+   * Render our own call controls (mic, speaker, chat, end call).
+   *
+   * Inside the embed widget the PARENT page (widget.js) draws those and
+   * drives this view over postMessage, so they stay off by default. A page
+   * that hosts this view directly — the hosted interview link — has no
+   * parent widget and must set this, or the guest gets no controls at all.
+   */
+  standalone?: boolean;
+  /** The guest's name for their own tile (standalone only). */
+  guestName?: string;
 }
 
 export function ConversationView({
@@ -1304,6 +1325,8 @@ export function ConversationView({
   roomName,
   userIdentity,
   grant,
+  standalone = false,
+  guestName,
 }: ConversationViewProps) {
   const _lk: any = useLiveKitRoom();
   const {
@@ -1629,6 +1652,121 @@ export function ConversationView({
     }
   }, [isSessionActive]);
 
+  // ── Standalone controls (hosted page only; the widget draws its own) ──
+  const [speakerOn, setSpeakerOn] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [seenCount, setSeenCount] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Every element playing the agent's audio. The hook attaches remote audio
+  // more than once, and not every element is in the DOM, so collect them from
+  // the tracks themselves as well as from the document.
+  const agentAudioElements = useCallback((): HTMLMediaElement[] => {
+    const els = new Set<HTMLMediaElement>();
+    document.querySelectorAll("audio").forEach((el) => els.add(el));
+    type AudioPub = { track?: { attachedElements?: HTMLMediaElement[] } };
+    type Remote = { audioTrackPublications?: Map<string, AudioPub> };
+    const lkRoom = getRoom() as
+      | { remoteParticipants?: Map<string, Remote> }
+      | undefined;
+    lkRoom?.remoteParticipants?.forEach((p) =>
+      p.audioTrackPublications?.forEach((pub) =>
+        pub.track?.attachedElements?.forEach((el) => els.add(el)),
+      ),
+    );
+    return [...els];
+  }, [getRoom]);
+
+  // Keep the speaker setting applied as tracks (re)subscribe.
+  useEffect(() => {
+    if (!standalone) return;
+    agentAudioElements().forEach((el) => {
+      el.muted = !speakerOn;
+    });
+  }, [standalone, speakerOn, state, hasVideo, agentAudioElements]);
+
+  // Browsers refuse to autoplay sound that wasn't started by a tap. LiveKit
+  // reports it; offer a button instead of leaving the guest with a silent avatar.
+  useEffect(() => {
+    if (!standalone) return;
+    const lkRoom = getRoom();
+    if (!lkRoom?.on) return;
+    const onPlayback = () => setAudioBlocked(lkRoom.canPlaybackAudio === false);
+    lkRoom.on("audioPlaybackChanged", onPlayback);
+    return () => {
+      lkRoom.off?.("audioPlaybackChanged", onPlayback);
+    };
+  }, [standalone, getRoom, state]);
+
+  const enableSound = useCallback(async () => {
+    try {
+      await getRoom()?.startAudio?.();
+    } catch {}
+    agentAudioElements().forEach((el) => {
+      el.play?.().catch(() => {});
+    });
+    setAudioBlocked(false);
+  }, [getRoom, agentAudioElements]);
+
+  // Typed messages go to the agent on lk.chat, the same topic the widget uses.
+  // Typed text is never transcribed back, so add it to the log ourselves.
+  const sendTyped = useCallback(async () => {
+    const t = draft.trim();
+    if (!t) return;
+    const lkRoom = getRoom();
+    if (!lkRoom?.localParticipant?.sendText) return;
+    setDraft("");
+    upsertMessage(`typed-${Date.now()}`, "user", t, true);
+    try {
+      await lkRoom.localParticipant.sendText(t, { topic: "lk.chat" });
+    } catch (e) {
+      console.error("[chat] sendText failed", e);
+    }
+  }, [draft, getRoom, upsertMessage]);
+
+  const toggleChat = () => {
+    setSeenCount(messages.length);
+    setChatOpen((o) => !o);
+  };
+  const unread = !chatOpen && messages.length > seenCount;
+
+  // Follow the conversation while the panel is open.
+  useEffect(() => {
+    if (chatOpen) chatEndRef.current?.scrollIntoView({ block: "end" });
+  }, [chatOpen, messages]);
+
+  const endCall = () => {
+    setEnded(true);
+    disconnect();
+  };
+
+  // Who is talking right now, for the speaking ring on the guest's tile.
+  // (The agent side comes from the hook as isAgentSpeaking.)
+  const [userSpeaking, setUserSpeaking] = useState(false);
+  useEffect(() => {
+    if (!standalone) return;
+    const lkRoom = getRoom();
+    if (!lkRoom?.on) return;
+    const onSpeakers = (speakers: { identity?: string }[]) => {
+      const me = lkRoom.localParticipant?.identity;
+      setUserSpeaking(!!me && speakers.some((p) => p.identity === me));
+    };
+    lkRoom.on("activeSpeakersChanged", onSpeakers);
+    return () => {
+      lkRoom.off?.("activeSpeakersChanged", onSpeakers);
+    };
+  }, [standalone, getRoom, state]);
+
+  // Wall clock for the bottom-left corner, like a meeting.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!standalone) return;
+    const t = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, [standalone]);
+
   const waveformPatterns = [
     ["20%", "60%", "30%", "80%", "20%"],
     ["20%", "80%", "40%", "100%", "20%"],
@@ -1636,6 +1774,227 @@ export function ConversationView({
     ["20%", "100%", "50%", "80%", "20%"],
     ["20%", "70%", "30%", "60%", "20%"],
   ];
+
+  // ── Hosted page: a meeting-style screen ─────────────────────────────────
+  // Two tiles side by side (agent | guest), a ring on whoever is speaking,
+  // and every control centred in the bottom bar.
+  if (standalone) {
+    const disconnected =
+      !ended && ["idle", "disconnected", "error"].includes(state);
+    const you = guestName?.trim() || "You";
+    const clock = now.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+    return (
+      <div className="relative w-full h-full flex flex-col bg-[#202124] text-white overflow-hidden select-none">
+        {/* Stage */}
+        <div className="flex-1 min-h-0 flex gap-4! p-4! pb-2!">
+          <div className="relative flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4! content-center">
+            {/* Agent tile */}
+            <Tile
+              name={agent.name}
+              speaking={isAgentSpeaking && !ended}
+              badge={
+                isAgentSpeaking ? (
+                  <SpeakingBars />
+                ) : null
+              }
+            >
+              {hasVideo && state === "avatar_ready" ? (
+                <LiveAvatarRoom
+                  videoRef={videoRef}
+                  state={state}
+                  avatar={selectedAvatar}
+                  agentName={agent.name}
+                  error={error}
+                />
+              ) : (
+                <Initial
+                  name={agent.name}
+                  tone="bg-[#5f6368]"
+                  caption={
+                    isConnecting
+                      ? state === "agent_joining"
+                        ? `${agent.name} is joining…`
+                        : "Connecting…"
+                      : undefined
+                  }
+                />
+              )}
+            </Tile>
+
+            {/* Guest tile */}
+            <Tile
+              name={`${you}${guestName?.trim() ? " (You)" : ""}`}
+              speaking={userSpeaking && isMicEnabled && !ended}
+              badge={
+                !isMicEnabled ? (
+                  <span className="w-7! h-7! grid place-items-center rounded-full bg-black/50">
+                    <MicOff size={14} />
+                  </span>
+                ) : userSpeaking ? (
+                  <SpeakingBars />
+                ) : null
+              }
+            >
+              <Initial name={you} tone="bg-[#1a73e8]" />
+            </Tile>
+
+            {/* Overlays on the stage */}
+            {(audioBlocked || disconnected) && (
+              <div className="absolute inset-x-0 top-2! flex justify-center z-10">
+                {audioBlocked && !disconnected ? (
+                  <button
+                    onClick={enableSound}
+                    className="inline-flex items-center gap-2! px-5! py-2.5! rounded-full bg-white text-[#202124] font-semibold text-sm shadow-xl"
+                  >
+                    <Volume2 size={16} /> Tap to turn on sound
+                  </button>
+                ) : (
+                  <button
+                    // The grant goes back in so this rejoins the same room.
+                    onClick={() =>
+                      connect(agent.id, roomName, userIdentity, grant)
+                    }
+                    className="inline-flex items-center gap-2! px-5! py-2.5! rounded-full bg-[#8ab4f8] text-[#202124] font-semibold text-sm shadow-xl"
+                  >
+                    <RefreshCw size={15} /> Reconnect
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Chat side panel (overlays the stage on small screens) */}
+          {chatOpen && !ended && (
+            <div className="absolute md:static inset-x-3! top-3! bottom-24! md:inset-auto z-20 md:w-[360px]! md:shrink-0 flex flex-col rounded-2xl bg-white text-[#202124] shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between pl-5! pr-2! py-3!">
+                <span className="text-[15px] font-semibold">
+                  In-call messages
+                </span>
+                <button
+                  onClick={toggleChat}
+                  aria-label="Close chat"
+                  className="w-9! h-9! grid place-items-center rounded-full text-[#5f6368] hover:bg-black/5"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-5! py-2! space-y-3!">
+                {messages.length === 0 ? (
+                  <p className="text-[13px] text-[#5f6368] text-center mt-6!">
+                    What you and {agent.name} say will appear here. You can
+                    also type below.
+                  </p>
+                ) : (
+                  messages.map((m) => (
+                    <div key={m.id} className={m.final ? "" : "opacity-60"}>
+                      <p className="text-[12px] font-semibold text-[#3c4043]">
+                        {m.from === "user" ? "You" : agent.name}
+                      </p>
+                      <p className="text-[14px] leading-snug text-[#202124] mt-0.5!">
+                        {m.text}
+                      </p>
+                    </div>
+                  ))
+                )}
+                <div ref={chatEndRef} />
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendTyped();
+                }}
+                className="flex items-center gap-2! p-3!"
+              >
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={
+                    isSessionActive ? "Send a message" : "Connecting…"
+                  }
+                  disabled={!isSessionActive}
+                  maxLength={1000}
+                  className="flex-1 min-w-0 bg-[#f1f3f4] rounded-full px-4! py-2.5! text-sm text-[#202124] placeholder:text-[#5f6368] outline-none focus:ring-2 focus:ring-[#1a73e8]/50 disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={!isSessionActive || !draft.trim()}
+                  aria-label="Send message"
+                  className="w-10! h-10! shrink-0 grid place-items-center rounded-full text-[#1a73e8] hover:bg-[#1a73e8]/10 disabled:text-[#9aa0a6] disabled:hover:bg-transparent"
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom bar: time + name on the left, every control in the middle */}
+        <div className="shrink-0 h-20! grid grid-cols-[1fr_auto_1fr] items-center px-4! gap-3!">
+          <div className="hidden sm:flex items-center gap-3! min-w-0 text-[15px]">
+            <span>{clock}</span>
+            <span className="text-white/40">|</span>
+            <span className="truncate">{agent.name}</span>
+          </div>
+
+          <div className="col-start-2 flex items-center gap-3!">
+            <CallButton
+              label={isMicEnabled ? "Turn off microphone" : "Turn on microphone"}
+              tone={isMicEnabled ? "neutral" : "off"}
+              disabled={ended || (!isSessionActive && !isMicEnabled)}
+              onClick={() => toggleMic()}
+            >
+              {isMicEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+            </CallButton>
+            <CallButton
+              label={speakerOn ? "Mute sound" : "Turn on sound"}
+              tone={speakerOn ? "neutral" : "off"}
+              disabled={ended}
+              onClick={() => setSpeakerOn((s) => !s)}
+            >
+              {speakerOn ? <Volume2 size={20} /> : <VolumeX size={20} />}
+            </CallButton>
+            <CallButton
+              label={chatOpen ? "Close chat" : "Chat with everyone"}
+              tone={chatOpen ? "active" : "neutral"}
+              disabled={ended}
+              dot={unread}
+              onClick={toggleChat}
+            >
+              <MessageSquare size={20} />
+            </CallButton>
+            <button
+              onClick={endCall}
+              disabled={ended}
+              aria-label="Leave call"
+              title="Leave call"
+              className="w-14! h-12! grid place-items-center rounded-full bg-[#ea4335] hover:bg-[#d93025] text-white transition-colors disabled:opacity-40"
+            >
+              <PhoneOff size={20} />
+            </button>
+          </div>
+        </div>
+
+        {/* The call is over */}
+        {ended && (
+          <div className="absolute inset-0 z-50 grid place-items-center bg-[#202124]/95 p-6!">
+            <div className="text-center max-w-sm!">
+              <div className="w-14! h-14! mx-auto! mb-4! grid place-items-center rounded-full bg-white/10">
+                <PhoneOff size={22} />
+              </div>
+              <h2 className="text-xl font-medium">You left the session</h2>
+              <p className="text-sm text-white/60 mt-2!">
+                Thank you for your time. You can close this tab now.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="relative w-full h-full bg-[#11141a] text-white overflow-hidden select-none">
@@ -1743,10 +2102,121 @@ export function ConversationView({
           </motion.button>
         )}
 
-        {/* NOTE: no internal control dock here — the PARENT widget renders the
-            mic / speaker / chat / end-call controls. An internal dock duplicated
-            the buttons and became visible when the chat panel shifted layouts. */}
+        {/* NOTE: no internal control dock in the widget — the PARENT renders
+            mic / speaker / chat / end-call, and a dock here duplicated them.
+            The hosted page (standalone) draws its own meeting layout above. */}
       </div>
     </div>
+  );
+}
+
+// ── Meeting-layout pieces (standalone / hosted page) ─────────────────────────
+
+/** A participant tile; a blue ring marks whoever is speaking. */
+function Tile({
+  name,
+  speaking,
+  badge,
+  children,
+}: {
+  name: string;
+  speaking: boolean;
+  badge?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`relative w-full aspect-video max-h-full rounded-xl overflow-hidden bg-[#3c4043] transition-shadow duration-150 ${
+        speaking
+          ? "shadow-[0_0_0_3px_#8ab4f8,0_0_24px_rgba(138,180,248,0.35)]"
+          : "shadow-none"
+      }`}
+    >
+      <div className="absolute inset-0">{children}</div>
+      {badge && <div className="absolute top-3! right-3!">{badge}</div>}
+      <span className="absolute bottom-3! left-3! max-w-[80%]! truncate text-[13px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        {name}
+      </span>
+    </div>
+  );
+}
+
+/** The round initial shown when a participant has no video. */
+function Initial({
+  name,
+  tone,
+  caption,
+}: {
+  name: string;
+  tone: string;
+  caption?: string;
+}) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center gap-3!">
+      <div
+        className={`w-[22%]! max-w-28! min-w-16! aspect-square rounded-full grid place-items-center text-white text-[clamp(1.5rem,4vw,3rem)] font-medium ${tone}`}
+      >
+        {name.trim().charAt(0).toUpperCase() || "?"}
+      </div>
+      {caption && <p className="text-sm text-white/70">{caption}</p>}
+    </div>
+  );
+}
+
+/** Three bouncing bars, the "this person is talking" badge. */
+function SpeakingBars() {
+  return (
+    <span className="w-7! h-7! flex items-center justify-center gap-[3px]! rounded-full bg-[#1a73e8]">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="w-[3px]! rounded-full bg-white"
+          animate={{ height: ["4px", "12px", "4px"] }}
+          transition={{
+            duration: 0.6,
+            repeat: Infinity,
+            delay: i * 0.15,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** A round bottom-bar control. "off" is the red muted state, as in a meeting. */
+function CallButton({
+  label,
+  tone,
+  disabled,
+  dot,
+  onClick,
+  children,
+}: {
+  label: string;
+  tone: "neutral" | "off" | "active";
+  disabled?: boolean;
+  dot?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const tones = {
+    neutral: "bg-[#3c4043] hover:bg-[#4a4e51] text-white",
+    off: "bg-[#ea4335] hover:bg-[#d93025] text-white",
+    active: "bg-[#8ab4f8] hover:bg-[#aecbfa] text-[#202124]",
+  } as const;
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`relative w-12! h-12! grid place-items-center rounded-full transition-colors disabled:opacity-40 ${tones[tone]}`}
+    >
+      {children}
+      {dot && (
+        <span className="absolute top-1.5! right-1.5! w-2.5! h-2.5! rounded-full bg-[#8ab4f8] ring-2 ring-[#202124]" />
+      )}
+    </button>
   );
 }
